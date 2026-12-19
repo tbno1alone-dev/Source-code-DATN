@@ -45,23 +45,35 @@ void setup() {
   pinMode(LPWM, OUTPUT);
   pinMode(RELAY_LIGHT, OUTPUT);
 
-  digitalWrite(RELAY_LIGHT, HIGH);
+  digitalWrite(RELAY_LIGHT, LOW);   // Tắt đèn lúc đầu
   delay(500);
   runMotor();
   Serial.println("SYSTEM_READY");
-  showStatus("Ready", "");
+  showStatus("Ready", "");  // ===== Nhận lệnh Reset từ GUI =====
+  if (Serial.available() > 0) {
+    char c = Serial.peek();
+    if (c == 'R') {
+      Serial.read();
+      countRelay = 0;
+      countIR = 0;
+      count7Seg = 0;
+      countReject = 0;
+      sendStats();
+      showStatus("Counters", "Reset");
+    }
+  }
 }
 
 void loop() {
-  // ===== IR1 =====
+  // ===== IR1 (đã sửa) =====
   bool currentIR1 = digitalRead(SENSOR_PIN_1);
-  if (currentIR1 == LOW && lastIR1State == HIGH && !waitingForAI) {
+  if (currentIR1 == HIGH && lastIR1State == LOW && !waitingForAI) {
     waitingForAI = true;
     stopMotor();
-    digitalWrite(RELAY_LIGHT, LOW);
+    digitalWrite(RELAY_LIGHT, HIGH);          // Bật đèn
     Serial.println("OBJECT_DETECTED");
     showStatus("IR1: Detected", "Waiting AI...");
-    delay(50);
+    delay(100);                              // Giữ dừng ổn định
   }
   lastIR1State = currentIR1;
 
@@ -74,7 +86,7 @@ void loop() {
         qTail = (qTail + 1) % MAX_ITEMS;
         itemsOnBelt++;
       }
-      digitalWrite(RELAY_LIGHT, HIGH);
+      digitalWrite(RELAY_LIGHT, LOW);       // Tắt đèn
       runMotor();
       waitingForAI = false;
 
@@ -92,9 +104,9 @@ void loop() {
     itemsOnBelt--;
     lastIR2Time = millis();
 
-    if (currentActionCmd == '1')      targetDelay = 6700;
-    else if (currentActionCmd == '3') targetDelay = 6000;
-    else if (currentActionCmd == '4') targetDelay = 800;
+    if (currentActionCmd == '1')      targetDelay = 6000;
+    else if (currentActionCmd == '3') targetDelay = 5000;
+    else if (currentActionCmd == '4') targetDelay = 500;
     else                              targetDelay = 6000;
 
     actionTimer = millis();
@@ -150,7 +162,7 @@ void loop() {
     sendStats();
   }
 
-  // Gửi stats định kỳ (mỗi 800ms)
+  // Gửi stats định kỳ
   if (millis() - lastStatsTime > 800) {
     sendStats();
     lastStatsTime = millis();
@@ -187,7 +199,6 @@ void showStatus(String line1, String line2) {
   lcd.setCursor(0, 1); lcd.print(line2.substring(0, 16));
 }
 
-// ===== Hàm gửi thống kê cho GUI =====
 void sendStats() {
   Serial.print("STATS:");
   Serial.print(countRelay); Serial.print(",");
