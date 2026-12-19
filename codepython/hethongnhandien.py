@@ -7,7 +7,7 @@ import customtkinter as ctk
 import threading
 
 # ================== CẤU HÌNH ==================
-MODEL_PATH = r"C:/Users/ASUS/OneDrive/Máy tính/Đo-an-tot-nghiep/PythonProject/runs/detect/electrocom61_training3/weights/best.pt"
+MODEL_PATH = r"D:/Doantotnghiep/Đo-an-tot-nghiep/Đo-an-tot-nghiep/PythonProject/runs/detect/electrocom61_training3/weights/best.pt"
 SERIAL_PORT = 'COM10'
 BAUD_RATE = 9600
 
@@ -70,13 +70,16 @@ class App(ctk.CTk):
         rate = (reject / total * 100) if total > 0 else 0
         self.total_lbl.configure(text=f"Tổng: {total}")
         self.rate_lbl.configure(text=f"Tỉ lệ lỗi: {rate:.1f}%")
-        self.motor_lbl.configure(text=f"Motor: {motor_text}")
+        self.motor_lbl.configure(text=f"Motor: {motor_text.replace('Motor: ', '').strip()}")
         self.status_lbl.configure(text=f"Trạng thái: {status_text}")
         self.after(300, self.update_gui)
 
     def reset(self):
         global count
         count = [0, 0, 0, 0]
+        if arduino and arduino.is_open:
+            arduino.write(b'R')
+            arduino.flush()
 
     def on_close(self):
         global running
